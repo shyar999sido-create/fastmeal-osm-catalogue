@@ -22,14 +22,22 @@ jobs:
           "$RUNNER_TEMP/catalogue/bin/python" -m pip install --only-binary=:all: osmium==4.2.0
           extract="$RUNNER_TEMP/switzerland.osm.pbf"
           source_url=$(curl --ipv4 --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
-            --connect-timeout 15 --max-time 210 --retry 2 --retry-max-time 240 --max-filesize 1500000000 \
+            --connect-timeout 15 --max-time 240 --retry 2 --retry-max-time 270 --max-filesize 1500000000 \
             --output "$extract" --write-out '%{url_effective}' \
-            'https://download.geofabrik.de/europe/switzerland/switzerland-latest.osm.pbf')
-          case "$source_url" in
-            https://download.geofabrik.de/europe/switzerland/*) ;;
-            *) echo 'Unerwarteter Geofabrik-Downloadpfad.' >&2; exit 1 ;;
-          esac
+            'https://planet.osm.ch/switzerland-padded.osm.pbf')
+          test "$source_url" = 'https://planet.osm.ch/switzerland-padded.osm.pbf'
           "$RUNNER_TEMP/catalogue/bin/python" refresh-swiss-catalogue.py swiss-restaurants.json --local-pbf "$extract"
+          if ! git diff --quiet -- swiss-restaurants.json; then
+            python3 - <<'PYTHON'
+          import json
+          from pathlib import Path
+          path = Path('swiss-restaurants.json')
+          data = json.loads(path.read_text(encoding='utf-8'))
+          data['source'] = '© OpenStreetMap contributors, Swiss OpenStreetMap Association (SOSM)'
+          data['sourceUrl'] = 'https://planet.osm.ch/switzerland-padded.osm.pbf'
+          path.write_text(json.dumps(data, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')
+          PYTHON
+          fi
       - name: Geprüfte Katalogänderung veröffentlichen
         run: |
           if git diff --quiet -- swiss-restaurants.json; then
