@@ -22,7 +22,7 @@ jobs:
           "$RUNNER_TEMP/catalogue/bin/python" -m pip install --only-binary=:all: osmium==4.2.0
           extract="$RUNNER_TEMP/switzerland.osm.pbf"
           source_url=$(curl --ipv4 --fail --silent --show-error --location --proto '=https' --proto-redir '=https' \
-            --connect-timeout 15 --max-time 240 --retry 2 --retry-max-time 270 --max-filesize 1500000000 \
+            --connect-timeout 15 --max-time 600 --retry 2 --retry-max-time 45 --max-filesize 1500000000 \
             --output "$extract" --write-out '%{url_effective}' \
             'https://planet.osm.ch/switzerland-padded.osm.pbf')
           test "$source_url" = 'https://planet.osm.ch/switzerland-padded.osm.pbf'
