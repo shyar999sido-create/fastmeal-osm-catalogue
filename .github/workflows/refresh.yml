@@ -41,37 +41,3 @@ jobs:
           git add -- swiss-restaurants.json
           git commit -m 'Öffentlichen OSM-Restaurantkatalog aktualisieren'
           git push origin HEAD:refs/heads/main
-name: Öffentlichen Schweizer Restaurantkatalog aktualisieren
-on:
-  workflow_dispatch:
-  schedule:
-    - cron: '37 3 * * 2'
-permissions: {}
-concurrency:
-  group: public-restaurant-catalogue
-  cancel-in-progress: false
-jobs:
-  refresh:
-    if: github.repository == 'shyar999sido-create/fastmeal-osm-catalogue' && github.event.repository.private == false && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - name: Katalog erstellen
-        run: |
-          python3 -m venv "$RUNNER_TEMP/catalogue"
-          "$RUNNER_TEMP/catalogue/bin/python" -m pip install --only-binary=:all: osmium==4.2.0
-          "$RUNNER_TEMP/catalogue/bin/python" refresh-swiss-catalogue.py swiss-restaurants.json
-      - name: Geprüfte Katalogänderung veröffentlichen
-        run: |
-          if git diff --quiet -- swiss-restaurants.json; then
-            echo 'Der veröffentlichte Katalog ist aktuell.'
-            exit 0
-          fi
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -- swiss-restaurants.json
-          git commit -m 'Öffentlichen OSM-Restaurantkatalog aktualisieren'
-          git push origin HEAD:refs/heads/main
